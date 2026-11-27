@@ -1,6 +1,6 @@
 /**
- * RFC 4180 compliant CSV parser for synthetic PBL and Grant Reporting datasets.
- * Handles quoted fields with embedded commas, escaped quotes (""), BOM, and CRLF/LF.
+ * Browser-safe RFC 4180 compliant CSV parser for synthetic PBL and Grant Reporting datasets.
+ * Handles quoted fields with embedded commas, escaped quotes (""), UTF-8 BOM, and CRLF/LF.
  */
 export function parseCsv(content: string): Record<string, string>[] {
   const cleaned = content.replace(/^\uFEFF/, '');

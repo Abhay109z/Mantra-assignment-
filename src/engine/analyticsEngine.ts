@@ -1,4 +1,4 @@
-import { classifyRateDeterministic, getDataStore } from './dataStore.ts';
+import { classifyRateDeterministic, type LoadedDataStore } from './dataStore';
 import type {
   DashboardPayload,
   DataQualityFlag,
@@ -21,7 +21,7 @@ import type {
   SchoolListResponse,
   SubjectFilter,
   TrendPoint,
-} from '../src/shared/types.ts';
+} from '../shared/types';
 
 const MONTHS: { value: ReportingMonth; label: string }[] = [
   { value: '2025-07', label: 'July 2025' },
@@ -231,7 +231,6 @@ export function buildRiskAssessment(
     };
   });
 
-  // Worst-case deterministic rule: overall status equals the highest risk severity (lowest rate on tie)
   const sortedBySeverity = [...indicators].sort((a, b) => {
     const sevDiff = RISK_SEVERITY[b.riskLevel] - RISK_SEVERITY[a.riskLevel];
     if (sevDiff !== 0) return sevDiff;
@@ -354,8 +353,7 @@ function computeGeographyGroup(
   return results;
 }
 
-export function getFilterOptions(): FilterOptionsPayload {
-  const store = getDataStore();
+export function getFilterOptions(store: LoadedDataStore): FilterOptionsPayload {
   return {
     months: MONTHS,
     districts: store.districts,
@@ -367,8 +365,10 @@ export function getFilterOptions(): FilterOptionsPayload {
   };
 }
 
-export function getDashboardData(filters: ProgramFilters): DashboardPayload {
-  const store = getDataStore();
+export function getDashboardData(
+  store: LoadedDataStore,
+  filters: ProgramFilters
+): DashboardPayload {
   const filtered = filterRecords(store.pblRecords, filters);
   const kpis = computeKpis(filtered, filters.grade, filters.subject);
   const riskAssessment = buildRiskAssessment(
@@ -377,7 +377,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     kpis.attendanceRate
   );
 
-  // Month-over-Month movement
   let previousMonth: ReportingMonth | null = null;
   let comparisonCurrentRecords: PblSchoolRecord[] = filtered;
   let comparisonPrevRecords: PblSchoolRecord[] = [];
@@ -428,7 +427,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     };
   }
 
-  // 3-Month Trend across Jul, Aug, Sep (always reflects current geography/grade/subject filters)
   const trends: TrendPoint[] = MONTHS.map(({ value, label }) => {
     const monthRows = filterRecords(store.pblRecords, {
       ...filters,
@@ -454,7 +452,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     };
   });
 
-  // District & Block performance
   const districts = computeGeographyGroup(
     filtered,
     comparisonPrevRecords,
@@ -496,7 +493,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     )
     .slice(0, 10);
 
-  // School & District Risk distributions
   const schoolRiskDistribution = computeRiskDistributionFromLevels(
     filtered.map((r) => {
       const slice = getRowSliceMetrics(r, filters.grade, filters.subject);
@@ -513,7 +509,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     districts.map((d) => d.overallRisk)
   );
 
-  // Grade Breakdown
   const grades: ('Class 6' | 'Class 7' | 'Class 8')[] = ['Class 6', 'Class 7', 'Class 8'];
   const gradeBreakdown = grades.map((g) => {
     let enrollment = 0;
@@ -558,7 +553,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     };
   });
 
-  // Subject Breakdown
   let totalEnr = 0;
   let totalSci = 0;
   let totalMath = 0;
@@ -604,7 +598,6 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
     },
   ];
 
-  // Data Quality Flags
   const dataQualityFlags: DataQualityFlag[] = filtered
     .filter((r) => r.isEnrollmentOutlier)
     .slice(0, 20)
@@ -639,10 +632,10 @@ export function getDashboardData(filters: ProgramFilters): DashboardPayload {
 }
 
 export function getFilteredSchools(
+  store: LoadedDataStore,
   filters: ProgramFilters,
   options: { search?: string; risk?: string; page?: number; pageSize?: number }
 ): SchoolListResponse {
-  const store = getDataStore();
   let rows = filterRecords(store.pblRecords, filters);
 
   if (options.risk && options.risk !== 'ALL') {
@@ -692,7 +685,6 @@ export function generateDeterministicActions(
   const actions: RecommendedAction[] = [];
   const month = dashboard.filters.month;
 
-  // 1. Worst Priority District action
   const topPriorityDistrict = dashboard.priorityDistricts[0];
   if (topPriorityDistrict && topPriorityDistrict.overallRisk !== 'On Track') {
     actions.push({
@@ -719,7 +711,6 @@ export function generateDeterministicActions(
     });
   }
 
-  // 2. Worst Priority Block action
   const topPriorityBlock = dashboard.priorityBlocks[0];
   if (topPriorityBlock && topPriorityBlock.overallRisk !== 'On Track') {
     actions.push({
@@ -741,7 +732,6 @@ export function generateDeterministicActions(
     });
   }
 
-  // 3. Evidence-to-Participation conversion gap
   const evidenceGapPp =
     Math.round(
       (dashboard.kpis.participationRate - dashboard.kpis.evidenceRate) * 1000
@@ -770,7 +760,6 @@ export function generateDeterministicActions(
     });
   }
 
-  // 4. Lowest Grade attendance action
   const lowestGrade = [...dashboard.gradeBreakdown].sort(
     (a, b) => a.attendanceRate - b.attendanceRate
   )[0];
@@ -797,7 +786,6 @@ export function generateDeterministicActions(
     });
   }
 
-  // 5. Data quality or Grant reporting reconciliation action
   if (dashboard.dataQualityFlags.length > 0) {
     const sample = dashboard.dataQualityFlags[0];
     actions.push({
@@ -833,9 +821,10 @@ export function generateDeterministicActions(
 }
 
 export function getMonthlyReviewSummary(
+  store: LoadedDataStore,
   filters: ProgramFilters
 ): MonthlyReviewSummaryPayload {
-  const dashboard = getDashboardData(filters);
+  const dashboard = getDashboardData(store, filters);
   const scopeParts: string[] = [formatMonthLabel(filters.month)];
   if (filters.district !== 'ALL') scopeParts.push(filters.district);
   if (filters.block !== 'ALL') scopeParts.push(filters.block);
@@ -845,7 +834,6 @@ export function getMonthlyReviewSummary(
 
   const { kpis, movement, riskAssessment } = dashboard;
 
-  // Achievements
   const achievements: string[] = [];
   if (kpis.participationRate >= 0.75) {
     achievements.push(
@@ -886,7 +874,6 @@ export function getMonthlyReviewSummary(
     );
   }
 
-  // Month-over-Month Highlights
   const momHighlights: string[] = [];
   if (movement.previousMonth) {
     const prevLabel = formatMonthLabel(movement.previousMonth);
@@ -923,7 +910,6 @@ export function getMonthlyReviewSummary(
     );
   }
 
-  // Key Risks
   const keyRisks: string[] = [];
   for (const ind of riskAssessment.indicators) {
     if (ind.riskLevel !== 'On Track') {
@@ -950,7 +936,6 @@ export function getMonthlyReviewSummary(
     );
   }
 
-  // Leadership Discussion Points
   const discussionPoints: string[] = [];
   const leadRiskDistrict = dashboard.priorityDistricts[0];
   const leadRiskBlock = dashboard.priorityBlocks[0];
@@ -1011,7 +996,9 @@ export function getMonthlyReviewSummary(
     ...momHighlights.map((m) => `- ${m}`),
     ``,
     `## Priority Risks & Gaps`,
-    ...(keyRisks.length > 0 ? keyRisks.map((r) => `- ${r}`) : ['- No critical or lagging indicators detected.']),
+    ...(keyRisks.length > 0
+      ? keyRisks.map((r) => `- ${r}`)
+      : ['- No critical or lagging indicators detected.']),
     ``,
     `## Priority Districts for Follow-Up`,
     ...dashboard.priorityDistricts.slice(0, 5).map(
@@ -1049,10 +1036,10 @@ export function getMonthlyReviewSummary(
 }
 
 export function getGrantFactPacket(
+  store: LoadedDataStore,
   grantId: string,
   month: ReportingMonth
 ): GrantFactPacket | null {
-  const store = getDataStore();
   const profile = store.grants.find((g) => g.grantId === grantId);
   if (!profile) return null;
 
@@ -1095,7 +1082,6 @@ export function getGrantFactPacket(
     performance.attendanceRate
   );
 
-  // Cross-check live primary PBL records for the grant's covered districts
   const coveredSet = new Set(profile.coveredDistricts);
   const coveredCurrentRows = store.pblRecords.filter(
     (r) => r.reportingMonth === month && coveredSet.has(r.district)
@@ -1121,7 +1107,6 @@ export function getGrantFactPacket(
     (m) => m.reportingMonth === month
   );
 
-  // Deterministic traceable source facts
   const sourceFacts: GrantFactPacket['sourceFacts'] = [
     {
       id: 'F1',
@@ -1214,7 +1199,6 @@ export function getGrantFactPacket(
     });
   }
 
-  // Deterministic grant-specific actions
   const worstCovered = coveredDistrictMetrics[0];
   const grantActions: RecommendedAction[] = [];
 

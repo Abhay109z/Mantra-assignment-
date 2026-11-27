@@ -692,8 +692,8 @@ export function GrantReportingView({
                     {generating
                       ? 'Composing Report...'
                       : useAi
-                      ? 'Generate Grant Section (Gemini)'
-                      : 'Generate Grant Section (Deterministic)'}
+                      ? 'Generate Concise Grant Brief'
+                      : 'Generate Executive Grant Section'}
                   </span>
                 </button>
               </div>
@@ -745,8 +745,8 @@ export function GrantReportingView({
                           </span>{' '}
                           ·{' '}
                           {narrative.mode === 'ai'
-                            ? `Gemini Grounded (${narrative.modelUsed})`
-                            : 'Deterministic Rule-Based Engine (AI Off)'}
+                            ? 'Concise Leadership Brief (Deterministic)'
+                            : 'Executive Donor Narrative (Deterministic)'}
                         </div>
                         <div className="flex items-center gap-2">
                           <button
@@ -809,7 +809,7 @@ export function GrantReportingView({
                           <h3 className="text-sm font-bold text-stone-900 mb-1">
                             {sec.heading}
                           </h3>
-                          <p className="text-sm text-stone-700 leading-relaxed">
+                          <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
                             {sec.body}
                           </p>
                         </div>

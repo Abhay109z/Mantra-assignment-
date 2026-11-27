@@ -332,8 +332,8 @@ export function ReviewPrepView({
                 {generating
                   ? 'Generating Narrative...'
                   : useAi
-                  ? 'Generate Grounded Narrative (Gemini)'
-                  : 'Generate Report Narrative (Deterministic)'}
+                  ? 'Generate Concise Brief'
+                  : 'Generate Executive Narrative'}
               </span>
             </button>
           </div>
@@ -373,8 +373,8 @@ export function ReviewPrepView({
                     </span>{' '}
                     ·{' '}
                     {narrative.mode === 'ai'
-                      ? `Gemini Grounded (${narrative.modelUsed})`
-                      : 'Deterministic Rule-Based Engine (AI Off)'}
+                      ? 'Concise Leadership Brief (Deterministic)'
+                      : 'Executive Program Narrative (Deterministic)'}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -421,7 +421,7 @@ export function ReviewPrepView({
                     <h3 className="text-sm font-bold text-slate-900 mb-1">
                       {sec.heading}
                     </h3>
-                    <p className="text-sm text-slate-700 leading-relaxed">
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                       {sec.body}
                     </p>
                   </div>

@@ -1,3 +1,15 @@
+import {
+  getDashboardData,
+  getFilterOptions,
+  getFilteredSchools,
+  getGrantFactPacket,
+  getMonthlyReviewSummary,
+} from '../engine/analyticsEngine';
+import { loadDataStore } from '../engine/dataStore';
+import {
+  generateGrantNarrativeClient,
+  generateProgramNarrativeClient,
+} from '../engine/narrativeEngine';
 import type {
   DashboardPayload,
   FilterOptionsPayload,
@@ -9,109 +21,68 @@ import type {
   SchoolListResponse,
 } from '../shared/types';
 
-function toQueryString(params: Record<string, string | number | undefined>): string {
-  const sp = new URLSearchParams();
-  for (const [key, val] of Object.entries(params)) {
-    if (val !== undefined && val !== '') {
-      sp.set(key, String(val));
-    }
-  }
-  return sp.toString();
+export async function fetchFilterOptions(): Promise<FilterOptionsPayload> {
+  const store = await loadDataStore();
+  return getFilterOptions(store);
 }
 
-async function apiGet<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed (${res.status})`);
-  }
-  return res.json() as Promise<T>;
+export async function fetchDashboard(
+  filters: ProgramFilters
+): Promise<DashboardPayload> {
+  const store = await loadDataStore();
+  return getDashboardData(store, filters);
 }
 
-async function apiPost<T>(url: string, payload: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed (${res.status})`);
-  }
-  return res.json() as Promise<T>;
-}
-
-export function fetchFilterOptions(): Promise<FilterOptionsPayload> {
-  return apiGet<FilterOptionsPayload>('/api/filters');
-}
-
-export function fetchDashboard(filters: ProgramFilters): Promise<DashboardPayload> {
-  const qs = toQueryString({
-    month: filters.month,
-    district: filters.district,
-    block: filters.block,
-    grade: filters.grade,
-    subject: filters.subject,
-  });
-  return apiGet<DashboardPayload>(`/api/dashboard?${qs}`);
-}
-
-export function fetchSchools(
+export async function fetchSchools(
   filters: ProgramFilters,
   opts: { search?: string; risk?: string; page?: number; pageSize?: number }
 ): Promise<SchoolListResponse> {
-  const qs = toQueryString({
-    month: filters.month,
-    district: filters.district,
-    block: filters.block,
-    grade: filters.grade,
-    subject: filters.subject,
-    search: opts.search,
-    risk: opts.risk,
-    page: opts.page,
-    pageSize: opts.pageSize,
-  });
-  return apiGet<SchoolListResponse>(`/api/schools?${qs}`);
+  const store = await loadDataStore();
+  return getFilteredSchools(store, filters, opts);
 }
 
-export function fetchReviewSummary(
+export async function fetchReviewSummary(
   filters: ProgramFilters
 ): Promise<MonthlyReviewSummaryPayload> {
-  const qs = toQueryString({
-    month: filters.month,
-    district: filters.district,
-    block: filters.block,
-    grade: filters.grade,
-    subject: filters.subject,
-  });
-  return apiGet<MonthlyReviewSummaryPayload>(`/api/review-summary?${qs}`);
+  const store = await loadDataStore();
+  return getMonthlyReviewSummary(store, filters);
 }
 
-export function fetchGrantFactPacket(
+export async function fetchGrantFactPacket(
   grantId: string,
   month: ReportingMonth
 ): Promise<GrantFactPacket> {
-  return apiGet<GrantFactPacket>(
-    `/api/grants/${encodeURIComponent(grantId)}?month=${encodeURIComponent(month)}`
-  );
+  const store = await loadDataStore();
+  const packet = getGrantFactPacket(store, grantId, month);
+  if (!packet) {
+    throw new Error(`Grant "${grantId}" not found for month "${month}".`);
+  }
+  return packet;
 }
 
-export function postGrantNarrative(params: {
+export async function postGrantNarrative(params: {
   grantId: string;
   month: ReportingMonth;
   selectedAssetIds: string[];
   useAi: boolean;
 }): Promise<NarrativeResponse> {
-  return apiPost<NarrativeResponse>('/api/narratives/grant', params);
+  const store = await loadDataStore();
+  return generateGrantNarrativeClient(store, {
+    grantId: params.grantId,
+    month: params.month,
+    selectedAssetIds: params.selectedAssetIds,
+    conciseMode: params.useAi,
+  });
 }
 
-export function postProgramNarrative(params: {
+export async function postProgramNarrative(params: {
   filters: ProgramFilters;
   useAi: boolean;
 }): Promise<NarrativeResponse> {
-  return apiPost<NarrativeResponse>('/api/narratives/program', {
-    ...params.filters,
-    useAi: params.useAi,
+  const store = await loadDataStore();
+  return generateProgramNarrativeClient(store, {
+    filters: params.filters,
+    conciseMode: params.useAi,
   });
 }
 

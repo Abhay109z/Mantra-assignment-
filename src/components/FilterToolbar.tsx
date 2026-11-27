@@ -153,14 +153,14 @@ export function FilterToolbar({
           </div>
         )}
 
-        {/* Narrative Engine Mode Control (explicitly shows AI Off / On capability) */}
+        {/* Report Style Control (100% client-side deterministic grounded composer) */}
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs font-medium text-stone-500 hidden md:inline">
-            Narrative Engine:
+            Report Format:
           </span>
           <div
             role="group"
-            aria-label="Narrative Generation Mode"
+            aria-label="Report Narrative Format"
             className="inline-flex border border-stone-300 rounded-md overflow-hidden bg-white"
           >
             <button
@@ -171,10 +171,10 @@ export function FilterToolbar({
                   ? 'bg-stone-900 text-brand-yellow'
                   : 'text-stone-600 hover:text-stone-950'
               }`}
-              title="All dashboards, risks, and report drafts run 100% deterministically without calling AI"
+              title="Structured 4-section executive donor & leadership prose grounded in computed facts"
             >
               <Cpu className="w-3.5 h-3.5" />
-              <span>Deterministic (AI Off)</span>
+              <span>Executive Narrative</span>
             </button>
             <button
               type="button"
@@ -184,10 +184,10 @@ export function FilterToolbar({
                   ? 'bg-brand-yellow text-stone-950'
                   : 'text-stone-600 hover:text-stone-950'
               }`}
-              title="Synthesizes report prose from computed JSON fact packets using server-side Gemini"
+              title="High-scannability leadership bullets with inline fact citations"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Gemini Grounded</span>
+              <span>Concise Brief</span>
             </button>
           </div>
         </div>
