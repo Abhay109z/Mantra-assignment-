@@ -1,0 +1,6 @@
+{
+  "name": "Mantra4Change — PBL Program Intelligence & Grant Reporting",
+  "description": "Program intelligence, deterministic risk classification, monthly review preparation, and evidence-grounded grant reporting assistant for Project-Based Learning (PBL) implementations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
